@@ -35,9 +35,14 @@ function archivos(dir) {
 // El sitio por defecto existe desde que se usa Hosting; si no, se crea.
 try {
   await api('GET', `sites/${SITIO}`);
-} catch {
-  await api('POST', `projects/${PROYECTO}/sites?siteId=${SITIO}`, {});
-  console.log(`Hosting: sitio ${SITIO} creado`);
+} catch (e) {
+  console.log(`Hosting: no se pudo leer el sitio (${e.message.slice(0, 300)})`);
+  try {
+    await api('POST', `projects/${PROYECTO}/sites?siteId=${SITIO}`, {});
+    console.log(`Hosting: sitio ${SITIO} creado`);
+  } catch (e2) {
+    if (!e2.message.includes('→ 409')) throw e2;
+  }
 }
 
 const version = await api('POST', `sites/${SITIO}/versions`, {
