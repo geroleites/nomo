@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  addDoc, collection, deleteDoc, doc, limit, orderBy, serverTimestamp, Timestamp, updateDoc,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { limit, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { borrarMovimiento, guardarMovimiento } from '../lib/saldos';
+import { leerMonto } from '../lib/preset';
 import { ruta, useCatalogo, useColeccion, type Movimiento, type TipoMovimiento } from '../lib/datos';
 import { aCentesimos, aTexto, SIMBOLO } from '../lib/dinero';
 import { aInputFecha, mesDeClave } from '../lib/fechas';
@@ -27,6 +26,7 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
   const [monto, setMonto] = useState(movimiento ? aTexto(movimiento.monto) : preset?.monto ? aTexto(preset.monto) : '');
   const [cuentaId, setCuentaId] = useState(movimiento?.cuentaId ?? '');
   const [destinoId, setDestinoId] = useState(movimiento?.cuentaDestinoId ?? '');
+  const [montoDestino, setMontoDestino] = useState(movimiento?.montoDestino ? aTexto(movimiento.montoDestino) : '');
   const [categoria, setCategoria] = useState(movimiento?.categoria ?? '');
   const [comercio, setComercio] = useState(movimiento?.comercio ?? preset?.comercio ?? '');
   const [nota, setNota] = useState(movimiento?.nota ?? '');
@@ -44,6 +44,8 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
   }, [cargando, cuentasActivas, cuentaId, preset]);
 
   const cuenta = cuentas.find((c) => c.id === cuentaId);
+  const destino = cuentas.find((c) => c.id === destinoId);
+  const entreMonedas = tipo === 'transferencia' && !!cuenta && !!destino && cuenta.moneda !== destino.moneda;
 
   // Categorías más usadas primero; si el comercio ya se usó, se sugiere su categoría.
   const ordenCategorias = useMemo(() => {
@@ -77,6 +79,7 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
     if (!cuenta) return setError('Elegí una cuenta.');
     if (tipo === 'transferencia' && (!destinoId || destinoId === cuentaId)) return setError('Elegí la cuenta destino.');
     if (tipo !== 'transferencia' && !categoria) return setError('Elegí una categoría.');
+    if (entreMonedas && !leerMonto(montoDestino)) return setError(`Falta cuánto llegó en ${destino!.moneda}.`);
     const f = new Date(fecha);
     const datos = {
       fecha: Timestamp.fromDate(f),
@@ -85,6 +88,7 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
       tipo,
       cuentaId,
       cuentaDestinoId: tipo === 'transferencia' ? destinoId : null,
+      montoDestino: entreMonedas ? leerMonto(montoDestino) : null,
       comercio: comercio.trim(),
       categoria: tipo === 'transferencia' ? 'TP' : categoria,
       nota: nota.trim(),
@@ -92,27 +96,19 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
       pagaEn: cuenta.tipo === 'credito' && tipo === 'gasto' ? mesDePago(f, cuenta.diaCierre ?? 28) : null,
     };
     setGuardando(true);
-    try {
-      if (movimiento) {
-        await updateDoc(doc(db, ruta(uid, 'movimientos', movimiento.id)), { ...datos, editado: serverTimestamp() });
-      } else {
-        // Sin await: con la caché local el guardado es instantáneo y se sincroniza solo.
-        addDoc(collection(db, ruta(uid, 'movimientos')), {
-          ...datos, origen: preset?.origen ?? 'manual', creado: serverTimestamp(),
-        }).catch((e: Error) => console.error(e));
-      }
-      localStorage.setItem(ULTIMA_CUENTA, cuentaId);
-      onCerrar();
-    } catch (e) {
-      setError((e as Error).message);
-      setGuardando(false);
-    }
+    // Sin await: con la caché local el guardado es instantáneo y se sincroniza solo.
+    const datosCompletos = movimiento
+      ? { ...datos, editado: serverTimestamp() }
+      : { ...datos, origen: preset?.origen ?? 'manual', creado: serverTimestamp() };
+    guardarMovimiento(uid, datosCompletos as never, movimiento).catch((e: Error) => console.error(e));
+    localStorage.setItem(ULTIMA_CUENTA, cuentaId);
+    onCerrar();
   }
 
   async function eliminar() {
     if (!movimiento) return;
     if (!borrar) return setBorrar(true);
-    await deleteDoc(doc(db, ruta(uid, 'movimientos', movimiento.id)));
+    borrarMovimiento(uid, movimiento).catch((e: Error) => console.error(e));
     onCerrar();
   }
 
@@ -160,6 +156,12 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
                   </button>
                 ))}
               </div>
+              {entreMonedas && (
+                <label className="separado">Llegó en {destino!.moneda}
+                  <input inputMode="decimal" value={montoDestino} onChange={(e) => setMontoDestino(e.target.value)}
+                    placeholder={`Monto en ${destino!.moneda}`} />
+                </label>
+              )}
             </>
           ) : (
             <div className="categorias" aria-label="Categoría">

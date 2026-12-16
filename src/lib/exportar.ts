@@ -15,19 +15,26 @@ export async function exportarExcel(uid: string, desde: Date, hasta: Date): Prom
     getDocs(collection(db, ruta(uid, 'cuentas'))),
     getDocs(collection(db, ruta(uid, 'categorias'))),
   ]);
-  const movs = movsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Movimiento);
-  const cuentas = cuentasSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Cuenta);
-  const cats = catsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Categoria);
+  const p = (d: Date) => d.toISOString().slice(0, 10);
+  return libroExcel(
+    movsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Movimiento),
+    cuentasSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Cuenta),
+    catsSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Categoria),
+    `nomo_${p(desde)}_${p(new Date(hasta.getTime() - 1))}.xlsx`,
+  );
+}
+
+/** Arma el .xlsx a partir de listas ya cargadas (por ejemplo, los movimientos filtrados). */
+export async function libroExcel(movs: Movimiento[], cuentas: Cuenta[], cats: Categoria[], nombre: string): Promise<File> {
   const nombreCuenta = (id?: string) => cuentas.find((c) => c.id === id)?.nombre ?? '';
   const nombreCat = (id: string) => cats.find((c) => c.id === id)?.nombre ?? id;
-
   const negrita = { fontWeight: 'bold' as const };
   // Las columnas mezclan tipos (fecha, texto, número) y el tipado de la librería no lo infiere bien.
   const escribir = writeExcelFile as unknown as (hojas: unknown[]) => { toBlob(): Promise<Blob> };
   const blob = await escribir([
     {
       sheet: 'Movimientos',
-      objects: movs,
+      objects: [...movs].sort((a, b) => a.fecha.toMillis() - b.fecha.toMillis()),
       columns: [
         { header: { value: 'Fecha', ...negrita }, width: 18, format: 'dd/mm/yyyy hh:mm', value: (m: Movimiento) => m.fecha.toDate() },
         { header: { value: 'Tipo', ...negrita }, width: 13, value: (m: Movimiento) => m.tipo },
@@ -56,7 +63,7 @@ export async function exportarExcel(uid: string, desde: Date, hasta: Date): Prom
     },
     {
       sheet: 'Categorías',
-      objects: cats.sort((a, b) => a.orden - b.orden),
+      objects: [...cats].sort((a, b) => a.orden - b.orden),
       columns: [
         { header: { value: 'Código', ...negrita }, width: 8, value: (c: Categoria) => c.id },
         { header: { value: 'Nombre', ...negrita }, width: 24, value: (c: Categoria) => c.nombre },
@@ -65,8 +72,7 @@ export async function exportarExcel(uid: string, desde: Date, hasta: Date): Prom
       ],
     },
   ]).toBlob();
-  const p = (d: Date) => d.toISOString().slice(0, 10);
-  return new File([blob], `nomo_${p(desde)}_${p(new Date(hasta.getTime() - 1))}.xlsx`, {
+  return new File([blob], nombre, {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
 }

@@ -4,6 +4,9 @@ import {
   signInWithEmailAndPassword, signOut, type User,
 } from 'firebase/auth';
 import { auth } from '../firebase';
+import { cedulaValida, formatearCedula } from '../lib/cedula';
+
+export const REGISTRO = 'nomo.registro';
 
 const MENSAJES: Record<string, string> = {
   'auth/invalid-credential': 'Email o contraseña incorrectos.',
@@ -11,6 +14,9 @@ const MENSAJES: Record<string, string> = {
   'auth/weak-password': 'La contraseña necesita al menos 6 caracteres.',
   'auth/invalid-email': 'Ese email no parece válido.',
   'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos.',
+  'nomo/nombre': 'Completá nombre y apellido.',
+  'nomo/cedula': 'La cédula no es válida. Revisá el dígito verificador.',
+  'nomo/celular': 'Completá un número de celular válido.',
 };
 const mensaje = (e: unknown) => MENSAJES[(e as { code?: string }).code ?? ''] ?? 'Algo falló. Probá de nuevo.';
 
@@ -18,6 +24,10 @@ export function Entrar() {
   const [modo, setModo] = useState<'entrar' | 'crear'>('entrar');
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [apellido, setApellido] = useState('');
+  const [cedula, setCedula] = useState('');
+  const [celular, setCelular] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -29,6 +39,13 @@ export function Entrar() {
       if (modo === 'entrar') {
         await signInWithEmailAndPassword(auth, email.trim(), clave);
       } else {
+        if (!nombre.trim() || !apellido.trim()) throw { code: 'nomo/nombre' };
+        if (!cedulaValida(cedula)) throw { code: 'nomo/cedula' };
+        if (celular.replace(/\D/g, '').length < 8) throw { code: 'nomo/celular' };
+        // Se guardan hasta que se cree el perfil, después de confirmar el email.
+        localStorage.setItem(REGISTRO, JSON.stringify({
+          nombre: nombre.trim(), apellido: apellido.trim(), cedula: formatearCedula(cedula), celular: celular.trim(),
+        }));
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), clave);
         await sendEmailVerification(cred.user);
       }
@@ -54,6 +71,16 @@ export function Entrar() {
       <h1 className="marca">nomo<span>.</span></h1>
       <p className="bajada">Tus gastos, cuentas e inversiones, casi sin tipear.</p>
       <form onSubmit={enviar} className="formulario">
+        {modo === 'crear' && (
+          <>
+            <div className="dos-columnas sin-margen">
+              <label>Nombre<input autoComplete="given-name" value={nombre} onChange={(e) => setNombre(e.target.value)} required /></label>
+              <label>Apellido<input autoComplete="family-name" value={apellido} onChange={(e) => setApellido(e.target.value)} required /></label>
+            </div>
+            <label>Cédula<input inputMode="numeric" placeholder="1.234.567-8" value={cedula} onChange={(e) => setCedula(e.target.value)} required /></label>
+            <label>Celular<input type="tel" autoComplete="tel" placeholder="099 123 456" value={celular} onChange={(e) => setCelular(e.target.value)} required /></label>
+          </>
+        )}
         <label>Email
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>

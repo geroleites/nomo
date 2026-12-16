@@ -20,6 +20,9 @@ export const TIPOS_CUENTA: Record<TipoCuenta, string> = {
 
 export interface Usuario {
   nombre: string;
+  apellido?: string;
+  cedula?: string;
+  celular?: string;
   email: string;
   admin: boolean;
   monedaPrincipal: Moneda;
@@ -28,13 +31,16 @@ export interface Usuario {
 export interface Cuenta {
   id: string;
   nombre: string;
-  institucion: string;
+  institucion: string; // banco o institución
+  numeroCuenta?: string;
   tipo: TipoCuenta;
   moneda: Moneda;
   ultimos4: string;
   alias: string; // usado por los Atajos de iOS: nomouy.com/nuevo?cuenta=prex
   diaCierre?: number;
   diaVencimiento?: number;
+  saldoInicial?: number; // centésimos
+  saldo?: number; // centésimos: saldo inicial + ingresos − gastos ± transferencias
   activa: boolean;
   orden: number;
 }
@@ -55,6 +61,7 @@ export interface Movimiento {
   tipo: TipoMovimiento;
   cuentaId: string;
   cuentaDestinoId?: string;
+  montoDestino?: number; // transferencias entre monedas distintas
   comercio: string;
   categoria: string;
   nota: string;
