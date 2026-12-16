@@ -1,57 +1,45 @@
-name: Configurar Firebase
+name: Firebase
 
-# Publica las reglas de Firestore y deja el proyecto listo (Authentication, invitación
-# de administrador, limpieza de la versión anterior). Necesita el secret FIREBASE_SERVICE_ACCOUNT.
+# Publica las reglas de Firestore, deja Authentication listo y publica la versión
+# de prueba privada en nomo-90bf7.web.app. Necesita el secret FIREBASE_SERVICE_ACCOUNT.
 on:
   push:
-    branches: [main, etapa-1]
-    paths:
-      - firestore.rules
-      - firestore.indexes.json
-      - scripts/configurar-firebase.mjs
-      - .github/workflows/firebase.yml
+    branches: [main]
+    paths-ignore:
+      - proximamente/**
+      - README.md
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: firebase
+  cancel-in-progress: false
+
 jobs:
-  configurar:
+  firebase:
     runs-on: ubuntu-latest
-    env:
-      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
-      - name: Verificar el secret
-        id: secret
-        run: |
-          if [ -z "$SA" ]; then
-            echo "::warning::Falta el secret FIREBASE_SERVICE_ACCOUNT; no se configura Firebase."
-            echo "listo=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "listo=si" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v7
-        if: steps.secret.outputs.listo == 'si'
       - uses: actions/setup-node@v7
-        if: steps.secret.outputs.listo == 'si'
         with:
           node-version: 22
           cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Escribir credenciales
-        if: steps.secret.outputs.listo == 'si'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
-      - run: npm ci
-        if: steps.secret.outputs.listo == 'si'
-      - name: Publicar reglas de Firestore
-        if: steps.secret.outputs.listo == 'si'
-        run: npx --yes firebase-tools@latest deploy --only firestore --project nomo-90bf7 --non-interactive
-      - name: Configurar Authentication, invitación y limpieza
-        if: steps.secret.outputs.listo == 'si'
+      - name: Reglas, Authentication, invitación y limpieza
         env:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: node scripts/configurar-firebase.mjs
+      - name: Publicar versión de prueba
+        run: node scripts/publicar-prueba.mjs
       - name: Borrar credenciales
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"

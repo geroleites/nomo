@@ -15,15 +15,15 @@ Web app instalable (PWA) hecha con React y Vite, con Firebase (Authentication y 
 - Exportar a Excel (.xlsx) desde el iPhone, sin pasar por ningún servidor.
 - Atajos de iOS y automatización de Apple Pay: `https://nomouy.com/nuevo?cuenta=prex&origen=wallet&monto=…&comercio=…`
 
-## Puesta en marcha (una sola vez)
+## Dónde está publicada
 
-1. **Pages**: en GitHub, Settings → Pages → Source, elegir **GitHub Actions**.
-2. **Cuenta de servicio**: en la [consola de Firebase](https://console.firebase.google.com/project/nomo-90bf7/settings/serviceaccounts/adminsdk), Generar nueva clave privada, y pegar el JSON completo como secret del repo `FIREBASE_SERVICE_ACCOUNT` (Settings → Secrets and variables → Actions).
-3. **Administrador**: crear otro secret, `ADMIN_EMAIL`, con tu email.
-4. Fusionar el PR. Dos workflows hacen el resto solos:
-   - `Configurar Firebase`: publica las reglas, habilita email y contraseña, autoriza nomouy.com, borra los usuarios y datos de la versión anterior y crea tu invitación de administrador.
-   - `Publicar en nomouy.com`: compila y publica la app.
-5. En el iPhone: abrir nomouy.com en Safari → Compartir → Agregar a pantalla de inicio. Crear la cuenta, confirmar el mail y entrar.
+- **Versión de prueba (privada)**: https://nomo-90bf7.web.app, en Firebase Hosting. Solo entran personas invitadas y no se indexa en buscadores.
+- **nomouy.com**: por ahora muestra una página "Próximamente" (carpeta `proximamente/`, GitHub Pages). La app se pasa al dominio cuando Gero la apruebe.
+
+## Automatización
+
+- Workflow `Firebase`: en cada push a `main` compila, publica las reglas de Firestore, habilita email y contraseña, autoriza los dominios, borra lo de la versión anterior, crea la invitación de administrador y publica la versión de prueba. Usa los secrets `FIREBASE_SERVICE_ACCOUNT` y `ADMIN_EMAIL`.
+- Workflow `Publicar nomouy.com (próximamente)`: publica `proximamente/` en GitHub Pages.
 
 ## Desarrollo
 

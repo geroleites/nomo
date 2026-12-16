@@ -7,6 +7,7 @@ import { entregarArchivo, exportarExcel } from '../lib/exportar';
 import { inicioDeMes } from '../lib/fechas';
 
 const aInput = (d: Date) => d.toISOString().slice(0, 10);
+const ORIGEN = window.location.origin;
 
 export function Mas({ uid, perfil }: { uid: string; perfil: Usuario }) {
   return (
@@ -66,10 +67,10 @@ function Atajos({ uid }: { uid: string }) {
     <div className="bloque">
       <h2 className="corte">ATAJOS DE IOS</h2>
       <p className="nota-chica">Para cargar con un toque, creá un atajo que abra esta dirección:</p>
-      <code className="url">https://nomouy.com/nuevo?cuenta={alias}</code>
+      <code className="url">{ORIGEN}/nuevo?cuenta={alias}</code>
       <p className="nota-chica">
         Para pagos con Apple Pay: en Atajos, Automatización, Transacción, elegí la tarjeta y agregá la acción
-        Abrir URL con <code>https://nomouy.com/nuevo?cuenta={alias}&amp;origen=wallet&amp;monto=</code> seguido de Monto
+        Abrir URL con <code>{ORIGEN}/nuevo?cuenta={alias}&amp;origen=wallet&amp;monto=</code> seguido de Monto
         y <code>&amp;comercio=</code> seguido de Comercio.
       </p>
     </div>
@@ -108,7 +109,7 @@ function Invitaciones() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(limpio)) return setAviso('Ese email no parece válido.');
     await setDoc(doc(db, 'invitaciones', limpio), { admin: false, invitadoPor: auth.currentUser?.email ?? '', creado: serverTimestamp() });
     setEmail('');
-    setAviso(`Listo. ${limpio} ya puede crear su cuenta en nomouy.com.`);
+    setAviso(`Listo. ${limpio} ya puede crear su cuenta en ${ORIGEN.replace('https://', '')}.`);
   }
 
   return (

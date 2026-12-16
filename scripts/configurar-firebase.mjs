@@ -1,5 +1,5 @@
 // Configura el proyecto de Firebase de Nomo con una cuenta de servicio.
-// Lo corre el workflow "Configurar Firebase"; es idempotente y se puede repetir.
+// Lo corre el workflow "Firebase"; es idempotente y se puede repetir.
 //
 //   GOOGLE_APPLICATION_CREDENTIALS  ruta al JSON de la cuenta de servicio
 //   ADMIN_EMAIL                     email del administrador (se guarda como secret, no en el repo)
@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getSecurityRules } from 'firebase-admin/security-rules';
 
 const PROYECTO = 'nomo-90bf7';
-const DOMINIOS = ['nomouy.com', 'www.nomouy.com'];
+const DOMINIOS = ['nomouy.com', 'www.nomouy.com', `${PROYECTO}.web.app`, `${PROYECTO}.firebaseapp.com`];
 // Todo usuario de Authentication creado antes de esto es de la versión anterior y se borra.
 const CORTE_VERSION_ANTERIOR = new Date('2026-12-16T18:45:00Z');
 
@@ -18,6 +19,12 @@ const credencial = cert(cuenta);
 initializeApp({ credential: credencial, projectId: PROYECTO });
 const auth = getAuth();
 const db = getFirestore();
+
+async function publicarReglas() {
+  const fuente = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const ruleset = await getSecurityRules().releaseFirestoreRulesetFromSource(fuente);
+  console.log(`Firestore: reglas publicadas (${ruleset.name})`);
+}
 
 async function configurarAuthentication() {
   const { access_token: token } = await credencial.getAccessToken();
@@ -63,6 +70,7 @@ async function invitarAdministrador() {
   console.log('Firestore: invitación de administrador lista');
 }
 
+await publicarReglas();
 await configurarAuthentication();
 await borrarUsuariosAnteriores();
 await borrarDatosAnteriores();
