@@ -1,6 +1,6 @@
 import { limit, orderBy, Timestamp, where } from 'firebase/firestore';
 import { ruta, totalesGasto, useCatalogo, useColeccion, type Movimiento } from '../lib/datos';
-import { conMoneda, formatear } from '../lib/dinero';
+import { conMoneda, formatear, type Moneda } from '../lib/dinero';
 import { Torta } from '../components/Graficos';
 import { encabezadoDia, inicioDeMes, nombreMes } from '../lib/fechas';
 
@@ -25,17 +25,23 @@ export function Hoy({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimiento) =>
   });
   const total = totalesGasto(delMes);
   const totalAnterior = totalesGasto(anteriorAlDia);
-  const variacion = totalAnterior.UYU > 0 ? Math.round(((total.UYU - totalAnterior.UYU) / totalAnterior.UYU) * 100) : null;
+  const variacion = (m: Moneda) => (totalAnterior[m] > 0 ? Math.round(((total[m] - totalAnterior[m]) / totalAnterior[m]) * 100) : null);
   const porRevisar = recientes.items.filter((m) => m.estado === 'revisar').length;
-  const ingresosMes = delMes.filter((m) => m.tipo === 'ingreso' && m.moneda === 'UYU').reduce((s, m) => s + m.monto, 0);
-  const activas = cuentas.filter((c) => c.activa && c.moneda === 'UYU');
-  const disponible = activas.filter((c) => c.tipo !== 'credito').reduce((s, c) => s + (c.saldo ?? 0), 0);
-  const deudaTarjetas = activas.filter((c) => c.tipo === 'credito').reduce((s, c) => s + (c.saldo ?? 0), 0);
-  const porCategoria = new Map<string, number>();
-  for (const m of delMes) {
-    if (m.tipo === 'gasto' && m.moneda === 'UYU') porCategoria.set(m.categoria, (porCategoria.get(m.categoria) ?? 0) + m.monto);
-  }
-  const filasCategoria = [...porCategoria.entries()].map(([k, v]) => ({ clave: k, etiqueta: categoria(k)?.nombre ?? k, valor: v }));
+  const ingresos = (mon: Moneda) => delMes.filter((m) => m.tipo === 'ingreso' && m.moneda === mon).reduce((s, m) => s + m.monto, 0);
+  const saldoDe = (mon: Moneda, credito: boolean) => cuentas
+    .filter((c) => c.activa && c.moneda === mon && (c.tipo === 'credito') === credito)
+    .reduce((s, c) => s + (c.saldo ?? 0), 0);
+  const filasCategoria = (mon: Moneda) => {
+    const mapa = new Map<string, number>();
+    for (const m of delMes) if (m.tipo === 'gasto' && m.moneda === mon) mapa.set(m.categoria, (mapa.get(m.categoria) ?? 0) + m.monto);
+    return [...mapa.entries()].map(([k, v]) => ({ clave: k, etiqueta: categoria(k)?.nombre ?? k, valor: v }));
+  };
+  const hayDolares = total.USD > 0 || ingresos('USD') > 0 || cuentas.some((c) => c.activa && c.moneda === 'USD');
+  const monedas: Moneda[] = hayDolares ? ['UYU', 'USD'] : ['UYU'];
+  const comparar = (m: Moneda) => {
+    const v = variacion(m);
+    return v === null ? 'sin datos del mes pasado' : `${Math.abs(v)}% ${v <= 0 ? 'menos' : 'más'} que ${nombreMes(inicioAnterior.getMonth())} al día ${ahora.getDate()}`;
+  };
 
   const grupos: { dia: string; movs: Movimiento[] }[] = [];
   for (const m of recientes.items) {
@@ -49,16 +55,14 @@ export function Hoy({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimiento) =>
     <section>
       <div className="destacada">
         <p className="rotulo">Gastado en {nombreMes(ahora.getMonth())}</p>
-        <p className="cifra">$ {formatear(total.UYU)}</p>
-        {total.USD > 0 && <p className="cifra-chica">+ {conMoneda(total.USD, 'USD')}</p>}
-        <p className="comparacion">
-          {variacion === null
-            ? 'Sin datos del mes pasado para comparar'
-            : `${Math.abs(variacion)}% ${variacion <= 0 ? 'menos' : 'más'} que ${nombreMes(inicioAnterior.getMonth())} al día ${ahora.getDate()}`}
-        </p>
-        <div className="destacada-pie">
-          <span>Disponible <strong>{conMoneda(disponible, 'UYU')}</strong></span>
-          <span>Tarjetas <strong>{conMoneda(-deudaTarjetas || 0, 'UYU')}</strong></span>
+        <div className="por-moneda">
+          {monedas.map((m) => (
+            <div key={m}>
+              <span className="moneda-etiqueta">{m === 'UYU' ? 'Pesos' : 'Dólares'}</span>
+              <p className="cifra">{conMoneda(total[m], m)}</p>
+              <p className="comparacion">{comparar(m)}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -68,16 +72,27 @@ export function Hoy({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimiento) =>
         </div>
       )}
 
-      <div className="tarjetas-resumen">
-        <div><span className="rotulo">Ingresos del mes</span><strong>{conMoneda(ingresosMes, 'UYU')}</strong></div>
-        <div><span className="rotulo">Gastos del mes</span><strong>{conMoneda(total.UYU, 'UYU')}</strong></div>
-        <div><span className="rotulo">Ahorro del mes</span><strong className={ingresosMes - total.UYU < 0 ? 'negativo' : ''}>{conMoneda(ingresosMes - total.UYU, 'UYU')}</strong></div>
-        <div><span className="rotulo">Movimientos</span><strong>{delMes.length}</strong></div>
-      </div>
+      {monedas.map((m) => (
+        <div key={m}>
+          <h2 className="corte separado">{m === 'UYU' ? 'Pesos ($)' : 'Dólares (US$)'}</h2>
+          <div className="tarjetas-resumen">
+            <div><span className="rotulo">Ingresos del mes</span><strong>{conMoneda(ingresos(m), m)}</strong></div>
+            <div><span className="rotulo">Gastos del mes</span><strong>{conMoneda(total[m], m)}</strong></div>
+            <div><span className="rotulo">Ahorro del mes</span><strong className={ingresos(m) - total[m] < 0 ? 'negativo' : ''}>{conMoneda(ingresos(m) - total[m], m)}</strong></div>
+            <div><span className="rotulo">Disponible en cuentas</span><strong>{conMoneda(saldoDe(m, false), m)}</strong></div>
+          </div>
+          {saldoDe(m, true) !== 0 && <p className="nota-chica">Deuda de tarjetas en {m === 'UYU' ? 'pesos' : 'dólares'}: {conMoneda(-saldoDe(m, true), m)}</p>}
+        </div>
+      ))}
 
-      <div className="panel">
-        <h2 className="panel-titulo">Gastos por categoría <small>{nombreMes(ahora.getMonth())}</small></h2>
-        <Torta filas={filasCategoria} moneda="UYU" rotulo="Gastado" vacio="Todavía no hay gastos en pesos este mes." />
+      <div className="grilla-paneles">
+        {monedas.map((m) => (
+          <div className="panel" key={m}>
+            <h2 className="panel-titulo">Gastos por categoría <small>{m === 'UYU' ? 'pesos' : 'dólares'} · {nombreMes(ahora.getMonth())}</small></h2>
+            <Torta filas={filasCategoria(m)} moneda={m} rotulo="Gastado"
+              vacio={`Todavía no hay gastos en ${m === 'UYU' ? 'pesos' : 'dólares'} este mes.`} />
+          </div>
+        ))}
       </div>
 
       <h2 className="corte separado">Últimos movimientos</h2>
@@ -101,7 +116,7 @@ export function Hoy({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimiento) =>
                       <span className="comercio">{m.comercio || categoria(m.categoria)?.nombre || 'Sin detalle'}</span>
                       <span className="cuenta">
                         {cta?.nombre ?? 'Cuenta borrada'}
-                        {m.tipo === 'transferencia' && ` → ${cuenta(m.cuentaDestinoId)?.nombre ?? '?'}`}
+                        {m.tipo === 'transferencia' && ` → ${m.destinatario || cuenta(m.cuentaDestinoId)?.nombre || '?'}`}
                         {m.estado === 'revisar' && ' · por revisar'}
                       </span>
                     </span>

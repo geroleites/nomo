@@ -39,7 +39,7 @@ export async function libroExcel(movs: Movimiento[], cuentas: Cuenta[], cats: Ca
         { header: { value: 'Fecha', ...negrita }, width: 18, format: 'dd/mm/yyyy hh:mm', value: (m: Movimiento) => m.fecha.toDate() },
         { header: { value: 'Tipo', ...negrita }, width: 13, value: (m: Movimiento) => m.tipo },
         { header: { value: 'Cuenta', ...negrita }, width: 20, value: (m: Movimiento) => nombreCuenta(m.cuentaId) },
-        { header: { value: 'Cuenta destino', ...negrita }, width: 20, value: (m: Movimiento) => nombreCuenta(m.cuentaDestinoId) },
+        { header: { value: 'Cuenta destino', ...negrita }, width: 20, value: (m: Movimiento) => m.destinatario || nombreCuenta(m.cuentaDestinoId) },
         { header: { value: 'Comercio', ...negrita }, width: 28, value: (m: Movimiento) => m.comercio },
         { header: { value: 'Categoría', ...negrita }, width: 22, value: (m: Movimiento) => nombreCat(m.categoria) },
         { header: { value: 'Moneda', ...negrita }, width: 8, value: (m: Movimiento) => m.moneda },

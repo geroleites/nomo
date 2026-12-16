@@ -170,7 +170,7 @@ export function Movimientos({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimi
               </span>
               <span className="tabla-medio">
                 {cuenta(m.cuentaId)?.nombre ?? '—'}
-                {m.tipo === 'transferencia' && ` → ${cuenta(m.cuentaDestinoId)?.nombre ?? '?'}`}
+                {m.tipo === 'transferencia' && ` → ${m.destinatario || cuenta(m.cuentaDestinoId)?.nombre || '?'}`}
               </span>
               <span className={`monto derecha ${m.tipo}`}>{signo}{m.moneda === 'USD' ? 'US$ ' : ''}{formatear(m.monto)}</span>
             </button>

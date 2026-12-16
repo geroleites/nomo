@@ -39,6 +39,7 @@ export interface Cuenta {
   alias: string; // usado por los Atajos de iOS: nomouy.com/nuevo?cuenta=prex
   diaCierre?: number;
   diaVencimiento?: number;
+  inversion?: boolean; // aparece en el portafolio: su saldo es efectivo disponible para invertir
   saldoInicial?: number; // centésimos
   saldo?: number; // centésimos: saldo inicial + ingresos − gastos ± transferencias
   activa: boolean;
@@ -62,6 +63,7 @@ export interface Movimiento {
   cuentaId: string;
   cuentaDestinoId?: string;
   montoDestino?: number; // transferencias entre monedas distintas
+  destinatario?: string; // transferencias a terceros: a quién se le giró
   comercio: string;
   categoria: string;
   nota: string;

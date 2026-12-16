@@ -42,7 +42,7 @@ export function Metricas({ uid }: { uid: string }) {
   const ahorro12 = totIngresos ? ((totIngresos - conDatos.reduce((s, p) => s + p.gastos, 0)) / totIngresos) * 100 : null;
   const variacion = anterior.gastos ? ((actual.gastos - anterior.gastos) / anterior.gastos) * 100 : null;
 
-  // Patrimonio: cuentas (sin tarjetas), menos deuda de tarjetas, más portafolio
+  // Patrimonio: cuentas (incluye el efectivo de las de inversión), menos tarjetas, más instrumentos
   const activas = cuentas.filter((c) => c.activa && c.moneda === moneda);
   const liquido = activas.filter((c) => c.tipo !== 'credito').reduce((s, c) => s + (c.saldo ?? 0), 0);
   const deuda = activas.filter((c) => c.tipo === 'credito').reduce((s, c) => s + (c.saldo ?? 0), 0);
@@ -75,7 +75,7 @@ export function Metricas({ uid }: { uid: string }) {
         <div className="destacada-pie">
           <span>Cuentas <strong>{conMoneda(liquido, moneda)}</strong></span>
           <span>Tarjetas <strong>{conMoneda(deuda, moneda)}</strong></span>
-          <span>Inversiones <strong>{conMoneda(portafolio, moneda)}</strong></span>
+          <span>Instrumentos <strong>{conMoneda(portafolio, moneda)}</strong></span>
         </div>
       </div>
 

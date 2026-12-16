@@ -15,7 +15,8 @@ export interface Operacion {
   comision: number; // centésimos
   montoTotal: number; // centésimos: compra = cantidad × precio + comisión; venta = cantidad × precio − comisión
   moneda: Moneda;
-  plataforma: string;
+  plataforma: string; // nombre de la cuenta de inversión (o plataforma, en operaciones viejas)
+  cuentaId?: string; // cuenta de inversión de la app: su saldo es el efectivo disponible
   nota: string;
 }
 
@@ -32,53 +33,65 @@ export function calcularTotal(tipo: Operacion['tipo'], cantidad: number, precio:
   return tipo === 'compra' ? bruto + comisionCent : bruto - comisionCent;
 }
 
+/** Cuánto mueve el efectivo de la cuenta: la compra lo baja (precio + comisión), la venta lo sube (precio − comisión). */
+export function efectoEnEfectivo(o: Pick<Operacion, 'tipo' | 'montoTotal'>): number {
+  return o.tipo === 'compra' ? -o.montoTotal : o.montoTotal;
+}
+
 export interface Posicion {
-  clave: string;
+  clave: string; // cuenta|activo|moneda
+  precioClave: string; // activo|moneda, para el precio actual
+  cuentaId?: string;
+  plataforma: string;
   activo: string;
   instrumento: Instrumento;
   moneda: Moneda;
-  plataformas: Set<string>;
   cantidad: number;
-  costo: number; // centésimos, costo promedio de lo que se tiene
-  realizado: number; // ganancia o pérdida ya realizada por ventas
-  comisiones: number;
-  aportado: number; // compras − ventas
+  costo: number; // centésimos: cantidad × precio de compra, sin comisiones
+  realizado: number; // ganancia o pérdida por ventas, sin comisiones
+  comisionesCompra: number;
+  comisionesVenta: number;
   precioActual?: number;
   valor: number; // a precio actual si hay, si no al costo
   noRealizado: number;
   operaciones: number;
 }
 
-/** Posiciones por activo con costo promedio ponderado. */
+/**
+ * Posiciones por cuenta y activo, con costo promedio ponderado.
+ * Las comisiones no forman parte del costo ni del valor: son plata que ya se fue y se muestran aparte.
+ */
 export function posiciones(ops: Operacion[], precios: PrecioActual[]): Posicion[] {
   const mapa = new Map<string, Posicion>();
   const ordenadas = [...ops].sort((a, b) => a.fecha.toMillis() - b.fecha.toMillis());
   for (const o of ordenadas) {
-    const clave = claveActivo(o.activo, o.moneda);
+    const donde = o.cuentaId || `plataforma:${o.plataforma}`;
+    const clave = `${donde}|${o.activo}|${o.moneda}`;
     const p = mapa.get(clave) ?? {
-      clave, activo: o.activo, instrumento: o.instrumento, moneda: o.moneda, plataformas: new Set<string>(),
-      cantidad: 0, costo: 0, realizado: 0, comisiones: 0, aportado: 0, valor: 0, noRealizado: 0, operaciones: 0,
+      clave, precioClave: claveActivo(o.activo, o.moneda), cuentaId: o.cuentaId, plataforma: o.plataforma,
+      activo: o.activo, instrumento: o.instrumento, moneda: o.moneda,
+      cantidad: 0, costo: 0, realizado: 0, comisionesCompra: 0, comisionesVenta: 0, valor: 0, noRealizado: 0, operaciones: 0,
     };
-    p.plataformas.add(o.plataforma);
-    p.comisiones += o.comision;
+    const bruto = Math.round(o.cantidad * o.precio * 100);
     p.operaciones += 1;
     p.instrumento = o.instrumento;
+    p.plataforma = o.plataforma;
     if (o.tipo === 'compra') {
       p.cantidad += o.cantidad;
-      p.costo += o.montoTotal;
-      p.aportado += o.montoTotal;
+      p.costo += bruto;
+      p.comisionesCompra += o.comision;
     } else {
       const proporcion = p.cantidad > 0 ? Math.min(1, o.cantidad / p.cantidad) : 0;
       const costoVendido = Math.round(p.costo * proporcion);
-      p.realizado += o.montoTotal - costoVendido;
+      p.realizado += bruto - costoVendido;
       p.costo -= costoVendido;
       p.cantidad = Math.max(0, p.cantidad - o.cantidad);
-      p.aportado -= o.montoTotal;
+      p.comisionesVenta += o.comision;
     }
     mapa.set(clave, p);
   }
   for (const p of mapa.values()) {
-    p.precioActual = precios.find((x) => x.id === p.clave)?.precio;
+    p.precioActual = precios.find((x) => x.id === p.precioClave)?.precio;
     p.valor = p.precioActual !== undefined ? Math.round(p.cantidad * p.precioActual * 100) : p.costo;
     p.noRealizado = p.valor - p.costo;
   }

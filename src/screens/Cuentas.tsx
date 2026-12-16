@@ -80,7 +80,7 @@ export function Cuentas({ uid }: { uid: string }) {
               <span className="detalle">
                 <span className="comercio">{c.nombre}</span>
                 <span className="cuenta">
-                  {[c.institucion, TIPOS_CUENTA[c.tipo], c.numeroCuenta && `N.º ${c.numeroCuenta}`, c.ultimos4 && `···${c.ultimos4}`, !c.activa && 'archivada']
+                  {[c.institucion, TIPOS_CUENTA[c.tipo], c.inversion && c.tipo !== 'inversion' && 'inversión', c.numeroCuenta && `N.º ${c.numeroCuenta}`, c.ultimos4 && `···${c.ultimos4}`, !c.activa && 'archivada']
                     .filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -132,6 +132,7 @@ function FormCuenta({ uid, cuenta, orden, onCerrar }: { uid: string; cuenta?: Cu
   const [ultimos4, setUltimos4] = useState(cuenta?.ultimos4 ?? '');
   const [alias, setAlias] = useState(cuenta?.alias ?? '');
   const [cierre, setCierre] = useState(String(cuenta?.diaCierre ?? 28));
+  const [inversion, setInversion] = useState(cuenta?.inversion ?? cuenta?.tipo === 'inversion');
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -150,6 +151,7 @@ function FormCuenta({ uid, cuenta, orden, onCerrar }: { uid: string; cuenta?: Cu
       saldoInicial: inicial,
       alias: (alias || nombre).trim().toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''),
       diaCierre: tipo === 'credito' ? Math.min(31, Math.max(1, Number(cierre) || 28)) : null,
+      inversion: tipo !== 'credito' && (inversion || tipo === 'inversion'),
     };
     if (cuenta) {
       const ajuste = inicial - (cuenta.saldoInicial ?? 0);
@@ -209,6 +211,13 @@ function FormCuenta({ uid, cuenta, orden, onCerrar }: { uid: string; cuenta?: Cu
           <label>Nombre para Atajos<input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="Ej.: prex" /></label>
         )}
       </div>
+      {tipo !== 'credito' && (
+        <label className="casilla">
+          <input type="checkbox" checked={inversion || tipo === 'inversion'} disabled={tipo === 'inversion'}
+            onChange={(e) => setInversion(e.target.checked)} />
+          Es cuenta de inversión: aparece en el portafolio y su saldo cuenta como efectivo para invertir (Gletir, fondo de Itaú, cuenta remunerada)
+        </label>
+      )}
       {cuenta?.saldo !== undefined && (
         <p className="nota-chica">Saldo actual: {conMoneda(cuenta.saldo, cuenta.moneda)}. Se mueve solo con cada gasto, ingreso y transferencia.</p>
       )}

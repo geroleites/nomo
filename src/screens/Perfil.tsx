@@ -44,7 +44,7 @@ export function Perfil({ uid, perfil }: { uid: string; perfil: Usuario }) {
       <label>Cédula<input inputMode="numeric" placeholder="1.234.567-8" value={cedula} onChange={(e) => setCedula(e.target.value)} /></label>
       <label>Celular<input type="tel" placeholder="099 123 456" value={celular} onChange={(e) => setCelular(e.target.value)} /></label>
       <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      {aviso && <p className="aviso">{aviso}</p>}
+      {aviso && <p className={/^(Datos guardados|Te mandamos)/.test(aviso) ? 'exito' : 'aviso'} role="status">{aviso}</p>}
       <div className="acciones">
         <button className="secundario" onClick={cambiarClave}>Cambiar contraseña</button>
         <button className="primario" onClick={guardar}>Guardar</button>

@@ -3,6 +3,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ruta, type Cuenta, type Movimiento } from './datos';
+import { efectoEnEfectivo, type Operacion } from './inversiones';
 
 type DatosMovimiento = Omit<Movimiento, 'id'>;
 type Efecto = Map<string, number>;
@@ -60,9 +61,10 @@ export function borrarMovimiento(uid: string, m: Movimiento): Promise<void> {
 /** Recalcula el saldo desde cero: saldo inicial más todos los movimientos de la cuenta. */
 export async function recalcularSaldo(uid: string, cuenta: Cuenta): Promise<number> {
   const col = collection(db, ruta(uid, 'movimientos'));
-  const [desde, hacia] = await Promise.all([
+  const [desde, hacia, ops] = await Promise.all([
     getDocs(query(col, where('cuentaId', '==', cuenta.id))),
     getDocs(query(col, where('cuentaDestinoId', '==', cuenta.id))),
+    getDocs(query(collection(db, ruta(uid, 'operaciones')), where('cuentaId', '==', cuenta.id))),
   ]);
   let saldo = cuenta.saldoInicial ?? 0;
   const vistos = new Set<string>();
@@ -71,6 +73,31 @@ export async function recalcularSaldo(uid: string, cuenta: Cuenta): Promise<numb
     vistos.add(d.id);
     saldo += efecto(d.data() as Movimiento).get(cuenta.id) ?? 0;
   }
+  for (const d of ops.docs) saldo += efectoEnEfectivo(d.data() as Operacion);
   await updateDoc(doc(db, ruta(uid, 'cuentas', cuenta.id)), { saldo });
   return saldo;
+}
+
+type DatosOperacion = Omit<Operacion, 'id'>;
+
+/** Guarda (o edita) una compra o venta y mueve el efectivo de su cuenta de inversión en el mismo lote. */
+export function guardarOperacion(uid: string, datos: DatosOperacion & Record<string, unknown>, previo?: Operacion): Promise<void> {
+  const batch = writeBatch(db);
+  const ref = previo ? doc(db, ruta(uid, 'operaciones', previo.id)) : doc(collection(db, ruta(uid, 'operaciones')));
+  if (previo) batch.update(ref, datos);
+  else batch.set(ref, datos);
+  const deltas = new Map<string, number>();
+  if (datos.cuentaId) deltas.set(datos.cuentaId, efectoEnEfectivo(datos));
+  if (previo?.cuentaId) deltas.set(previo.cuentaId, (deltas.get(previo.cuentaId) ?? 0) - efectoEnEfectivo(previo));
+  for (const [cuentaId, delta] of deltas) {
+    if (delta) batch.update(doc(db, ruta(uid, 'cuentas', cuentaId)), { saldo: increment(delta) });
+  }
+  return batch.commit();
+}
+
+export function borrarOperacion(uid: string, o: Operacion): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, ruta(uid, 'operaciones', o.id)));
+  if (o.cuentaId) batch.update(doc(db, ruta(uid, 'cuentas', o.cuentaId)), { saldo: increment(-efectoEnEfectivo(o)) });
+  return batch.commit();
 }
