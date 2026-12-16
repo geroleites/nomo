@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Nomo: cada persona solo lee y escribe lo suyo, y solo entra quien fue invitado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function conectado() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function miEmail() {
+      return request.auth.token.email.lower();
+    }
+    function invitacion() {
+      return /databases/$(database)/documents/invitaciones/$(miEmail());
+    }
+    function esAdmin() {
+      return conectado()
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.admin == true;
+    }
+
+    // Invitaciones: las crea un administrador; cada persona puede leer la suya.
+    match /invitaciones/{email} {
+      allow get: if conectado() && (email == miEmail() || esAdmin());
+      allow list: if esAdmin();
+      allow create: if esAdmin() && request.resource.data.admin == false;
+      allow delete: if esAdmin() && resource.data.admin == false;
+    }
+
+    match /usuarios/{uid} {
+      allow get: if conectado() && request.auth.uid == uid;
+      // El perfil solo se crea con invitación, y el rol de administrador sale de la invitación.
+      allow create: if conectado() && request.auth.uid == uid
+        && exists(invitacion())
+        && request.resource.data.admin == get(invitacion()).data.get('admin', false);
+      allow update: if conectado() && request.auth.uid == uid
+        && request.resource.data.admin == resource.data.admin;
+
+      // Cuentas, movimientos, categorías y todo lo demás de la persona.
+      match /{coleccion}/{documento=**} {
+        allow read, write: if conectado() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/usuarios/$(uid));
+      }
+    }
+
+    // Cotizaciones del BCU: las escribe el script, la app solo las lee.
+    match /cotizaciones/{dia} {
+      allow read: if conectado();
+    }
+
+    // Datos de la versión anterior de Nomo: se mantienen accesibles para su dueño.
+    match /users/{uid}/{documento=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
