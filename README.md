@@ -18,11 +18,12 @@ Web app instalable (PWA) hecha con React y Vite, con Firebase (Authentication y 
 ## Puesta en marcha (una sola vez)
 
 1. **Pages**: en GitHub, Settings → Pages → Source, elegir **GitHub Actions**. Hacerlo antes de fusionar, porque la app ya no vive en la raíz de `main`.
-2. **Reglas de Firestore**: en la [consola de Firebase](https://console.firebase.google.com/project/nomo-90bf7/firestore/rules), pegar el contenido de `firestore.rules` y Publicar. Mantienen accesibles los datos de la versión anterior (`users/`).
-3. **Tu invitación de administrador**: en Firestore → Datos, crear la colección `invitaciones` con un documento cuyo ID sea tu email en minúsculas y un campo `admin` de tipo booleano en `true`.
-4. **Authentication**: confirmar que el proveedor Email/contraseña está habilitado y que `nomouy.com` figura en Settings → Authorized domains.
-5. Fusionar el PR. El workflow `Publicar en nomouy.com` compila y publica solo.
-6. En el iPhone: abrir nomouy.com en Safari → Compartir → Agregar a pantalla de inicio. Crear la cuenta, confirmar el mail y entrar.
+2. **Reglas de Firestore**: en la [consola de Firebase](https://console.firebase.google.com/project/nomo-90bf7/firestore/rules), pegar el contenido de `firestore.rules` y Publicar.
+3. **Datos viejos**: en Firestore → Datos, borrar la colección `users` de la versión anterior (las reglas nuevas ya no la dejan leer).
+4. **Tu invitación de administrador**: en Firestore → Datos, crear la colección `invitaciones` con un documento cuyo ID sea tu email en minúsculas y un campo `admin` de tipo booleano en `true`.
+5. **Authentication**: confirmar que el proveedor Email/contraseña está habilitado y que `nomouy.com` figura en Settings → Authorized domains.
+6. Fusionar el PR. El workflow `Publicar en nomouy.com` compila y publica solo.
+7. En el iPhone: abrir nomouy.com en Safari → Compartir → Agregar a pantalla de inicio. Crear la cuenta, confirmar el mail y entrar.
 
 ## Desarrollo
 
