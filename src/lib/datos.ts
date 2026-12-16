@@ -71,7 +71,11 @@ export function useDoc<T>(path: string | null): { data: T | null; cargando: bool
     if (!path) return;
     return onSnapshot(
       doc(db, path),
-      (s) => setEstado({ data: s.exists() ? (s.data() as T) : null, cargando: false }),
+      (s) => {
+        // Un "no existe" que viene solo de la caché local no es definitivo: se espera al servidor.
+        if (!s.exists() && s.metadata.fromCache && navigator.onLine) return;
+        setEstado({ data: s.exists() ? (s.data() as T) : null, cargando: false });
+      },
       () => setEstado({ data: null, cargando: false }),
     );
   }, [path]);

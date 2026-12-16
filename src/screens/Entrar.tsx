@@ -119,3 +119,16 @@ export function SinInvitacion({ email }: { email: string }) {
     </div>
   );
 }
+
+export function ErrorPerfil({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
+  return (
+    <div className="portada">
+      <h1 className="marca">nomo<span>.</span></h1>
+      <p className="bajada">No se pudo preparar tu cuenta. Detalle: {mensaje}</p>
+      <button className="primario" onClick={onReintentar}>Reintentar</button>
+      <div className="enlaces">
+        <button className="enlace" onClick={() => signOut(auth)}>Salir</button>
+      </div>
+    </div>
+  );
+}

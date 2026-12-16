@@ -36,9 +36,12 @@ service cloud.firestore {
         && request.resource.data.admin == resource.data.admin;
 
       // Cuentas, movimientos, categorías y todo lo demás de la persona.
+      // En escrituras se usa existsAfter: el perfil y sus categorías iniciales se crean en el mismo lote.
       match /{coleccion}/{documento=**} {
-        allow read, write: if conectado() && request.auth.uid == uid
+        allow read: if conectado() && request.auth.uid == uid
           && exists(/databases/$(database)/documents/usuarios/$(uid));
+        allow write: if conectado() && request.auth.uid == uid
+          && existsAfter(/databases/$(database)/documents/usuarios/$(uid));
       }
     }
 

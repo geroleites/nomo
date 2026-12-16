@@ -5,7 +5,7 @@ import { auth, db } from './firebase';
 import { ruta, useDoc, type Movimiento, type Usuario } from './lib/datos';
 import { CATEGORIAS_INICIALES } from './lib/categorias';
 import { leerPresetDeUrl, type Preset } from './lib/preset';
-import { Entrar, SinInvitacion, Verificar } from './screens/Entrar';
+import { Entrar, ErrorPerfil, SinInvitacion, Verificar } from './screens/Entrar';
 import { Hoy } from './screens/Hoy';
 import { Mes } from './screens/Mes';
 import { Cuentas } from './screens/Cuentas';
@@ -60,7 +60,8 @@ function ConPerfil({ user }: { user: User }) {
     crearPerfil(user).catch((e: Error) => setError(e.message));
   }, [cargando, perfil, error, user]);
 
-  if (error) return <SinInvitacion email={user.email ?? ''} />;
+  if (error === 'sin-invitacion') return <SinInvitacion email={user.email ?? ''} />;
+  if (error) return <ErrorPerfil mensaje={error} onReintentar={() => setError(null)} />;
   if (!perfil) return <div className="cargando">nomo</div>;
   return <Principal uid={user.uid} perfil={perfil} />;
 }
