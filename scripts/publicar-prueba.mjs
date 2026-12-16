@@ -51,6 +51,10 @@ const version = await api('POST', `sites/${SITIO}/versions`, {
     headers: [
       { glob: '**', headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
       { glob: '/sw.js', headers: { 'Cache-Control': 'no-cache' } },
+      { glob: '**/*.@(html|webmanifest)', headers: { 'Cache-Control': 'no-cache' } },
+      { glob: '/', headers: { 'Cache-Control': 'no-cache' } },
+      { glob: '/registerSW.js', headers: { 'Cache-Control': 'no-cache' } },
+      { glob: '/assets/**', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     ],
   },
 });
