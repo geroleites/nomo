@@ -12,7 +12,7 @@ const ORIGEN = window.location.origin;
 export function Mas({ uid, perfil }: { uid: string; perfil: Usuario }) {
   return (
     <section>
-      <p className="rotulo">{perfil.email.toUpperCase()}</p>
+      <p className="rotulo">{perfil.email}</p>
       <Exportar uid={uid} />
       <Atajos uid={uid} />
       <Categorias uid={uid} />
@@ -43,7 +43,7 @@ function Exportar({ uid }: { uid: string }) {
 
   return (
     <div className="bloque">
-      <h2 className="corte">EXPORTAR A EXCEL</h2>
+      <h2 className="corte">Exportar a Excel</h2>
       <div className="dos-columnas">
         <label>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
         <label>Hasta<input type="date" value={hasta} max={aInput(hoy)} onChange={(e) => setHasta(e.target.value)} /></label>
@@ -65,7 +65,7 @@ function Atajos({ uid }: { uid: string }) {
   const alias = prex?.alias ?? 'prex';
   return (
     <div className="bloque">
-      <h2 className="corte">ATAJOS DE IOS</h2>
+      <h2 className="corte">Atajos de iOS</h2>
       <p className="nota-chica">Para cargar con un toque, creá un atajo que abra esta dirección:</p>
       <code className="url">{ORIGEN}/nuevo?cuenta={alias}</code>
       <p className="nota-chica">
@@ -81,7 +81,7 @@ function Categorias({ uid }: { uid: string }) {
   const { categorias } = useCatalogo(uid);
   return (
     <details className="bloque">
-      <summary className="corte">CATEGORÍAS ({categorias.length})</summary>
+      <summary className="corte">Categorías ({categorias.length})</summary>
       <ul className="filas">
         {categorias.map((c) => (
           <li key={c.id} className="fila estatica">
@@ -114,7 +114,7 @@ function Invitaciones() {
 
   return (
     <div className="bloque">
-      <h2 className="corte">INVITAR PERSONAS</h2>
+      <h2 className="corte">Invitar personas</h2>
       <p className="nota-chica">Cada persona ve solo sus propias cuentas y movimientos.</p>
       <div className="en-linea">
         <input type="email" placeholder="email@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />

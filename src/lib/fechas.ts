@@ -1,5 +1,5 @@
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 export const nombreMes = (m: number) => MESES[m];
 
@@ -30,9 +30,10 @@ export function encabezadoDia(d: Date, hoy = new Date()): string {
   const ayer = new Date(hoy);
   ayer.setDate(hoy.getDate() - 1);
   const base = `${DIAS[d.getDay()]} ${d.getDate()}`;
-  if (mismoDia(d, hoy)) return `HOY · ${base}`;
-  if (mismoDia(d, ayer)) return `AYER · ${base}`;
-  return `${base} ${MESES[d.getMonth()].slice(0, 3).toUpperCase()}`;
+  if (mismoDia(d, hoy)) return `Hoy, ${base}`;
+  if (mismoDia(d, ayer)) return `Ayer, ${base}`;
+  const texto = `${base} de ${MESES[d.getMonth()]}`;
+  return texto[0].toUpperCase() + texto.slice(1);
 }
 
 /** Valor para <input type="datetime-local"> en hora local. */

@@ -35,7 +35,7 @@ export function Perfil({ uid, perfil }: { uid: string; perfil: Usuario }) {
 
   return (
     <section className="formulario angosto">
-      <p className="rotulo">PERFIL</p>
+      <h2 className="panel-titulo">Tus datos</h2>
       <p className="cifra-chica">{[perfil.nombre, perfil.apellido].filter(Boolean).join(' ')}</p>
       <div className="dos-columnas sin-margen">
         <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>

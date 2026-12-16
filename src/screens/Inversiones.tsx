@@ -7,7 +7,7 @@ import { leerMonto } from '../lib/preset';
 import {
   calcularTotal, INSTRUMENTOS, posiciones, type Instrumento, type Operacion, type PrecioActual,
 } from '../lib/inversiones';
-import { Barras, type Fila } from '../components/Graficos';
+import { Barras, Torta, type Fila } from '../components/Graficos';
 
 const PLATAFORMAS = ['Gletir', 'Itaú', 'Santander', 'BROU', 'Interactive Brokers', 'Binance', 'Otro'];
 const fecha = (d: Date) => d.toLocaleDateString('es-UY', { day: '2-digit', month: '2-digit', year: '2-digit' });
@@ -55,39 +55,49 @@ export function Inversiones({ uid }: { uid: string }) {
 
   return (
     <section>
-      <div className="fila-titulo">
-        <p className="rotulo">PORTAFOLIO</p>
-        <div className="segmentos chico">
-          {(['USD', 'UYU'] as const).map((m) => (
-            <button key={m} className={moneda === m ? 'activo' : ''} onClick={() => setMoneda(m)}>{m}</button>
-          ))}
+      <div className="destacada">
+        <div className="fila-titulo">
+          <p className="rotulo">Valor del portafolio</p>
+          <div className="segmentos chico">
+            {(['USD', 'UYU'] as const).map((m) => (
+              <button key={m} className={moneda === m ? 'activo' : ''} onClick={() => setMoneda(m)}>{m}</button>
+            ))}
+          </div>
         </div>
+        <p className="cifra">{conMoneda(valor, moneda)}</p>
+        <p className="comparacion">
+          {costo ? `${pct(rendimiento)} sobre lo invertido` : 'Todavía no hay posiciones en esta moneda'}
+          {sinPrecio > 0 && ` · ${sinPrecio} sin precio actual (se valúan al costo)`}
+        </p>
       </div>
-      <p className="cifra">{conMoneda(valor, moneda)}</p>
-      <p className="comparacion">
-        {costo ? `${pct(rendimiento)} sobre lo invertido` : 'Todavía no hay posiciones en esta moneda'}
-        {sinPrecio > 0 && ` · ${sinPrecio} sin precio actual (se valúan al costo)`}
-      </p>
 
       <div className="tarjetas-resumen">
-        <div><span className="rotulo">INVERTIDO (COSTO)</span><strong>{conMoneda(costo, moneda)}</strong></div>
-        <div><span className="rotulo">GANANCIA NO REALIZADA</span><strong className={noRealizado < 0 ? 'negativo' : 'positivo'}>{conMoneda(noRealizado, moneda)}</strong></div>
-        <div><span className="rotulo">GANANCIA REALIZADA</span><strong className={realizado < 0 ? 'negativo' : 'positivo'}>{conMoneda(realizado, moneda)}</strong></div>
-        <div><span className="rotulo">APORTES NETOS</span><strong>{conMoneda(aportado, moneda)}</strong></div>
-        <div><span className="rotulo">COMISIONES PAGADAS</span><strong>{conMoneda(comisiones, moneda)}</strong></div>
-        <div><span className="rotulo">POSICIONES ABIERTAS</span><strong>{abiertas.length}</strong></div>
+        <div><span className="rotulo">Invertido (costo)</span><strong>{conMoneda(costo, moneda)}</strong></div>
+        <div><span className="rotulo">Ganancia no realizada</span><strong className={noRealizado < 0 ? 'negativo' : 'positivo'}>{conMoneda(noRealizado, moneda)}</strong></div>
+        <div><span className="rotulo">Ganancia realizada</span><strong className={realizado < 0 ? 'negativo' : 'positivo'}>{conMoneda(realizado, moneda)}</strong></div>
+        <div><span className="rotulo">Aportes netos</span><strong>{conMoneda(aportado, moneda)}</strong></div>
+        <div><span className="rotulo">Comisiones pagadas</span><strong>{conMoneda(comisiones, moneda)}</strong></div>
+        <div><span className="rotulo">Posiciones abiertas</span><strong>{abiertas.length}</strong></div>
       </div>
 
       <button className="primario ancho" onClick={() => setForm('nueva')}>Agregar compra o venta</button>
 
-      <h2 className="corte separado">COMPOSICIÓN POR INSTRUMENTO</h2>
-      <Barras filas={agrupar((p) => p.instrumento)} vacio="Sin posiciones abiertas." />
-      <h2 className="corte separado">COMPOSICIÓN POR ACTIVO</h2>
-      <Barras filas={agrupar((p) => p.activo)} vacio="Sin posiciones abiertas." />
-      <h2 className="corte separado">POR PLATAFORMA</h2>
-      <Barras filas={agrupar((p) => [...p.plataformas].join(', '))} vacio="Sin posiciones abiertas." />
+      <div className="grilla-paneles">
+        <div className="panel">
+          <h2 className="panel-titulo">Por tipo de instrumento <small>{moneda}</small></h2>
+          <Torta filas={agrupar((p) => p.instrumento)} moneda={moneda} rotulo="Portafolio" vacio="Sin posiciones abiertas." />
+        </div>
+        <div className="panel">
+          <h2 className="panel-titulo">Por activo <small>{moneda}</small></h2>
+          <Torta filas={agrupar((p) => p.activo)} moneda={moneda} rotulo="Portafolio" vacio="Sin posiciones abiertas." />
+        </div>
+      </div>
+      <div className="panel">
+        <h2 className="panel-titulo">Por plataforma</h2>
+        <Barras filas={agrupar((p) => [...p.plataformas].join(', '))} vacio="Sin posiciones abiertas." />
+      </div>
 
-      <h2 className="corte separado">POSICIONES</h2>
+      <h2 className="corte separado">Posiciones</h2>
       {todas.length === 0 && <p className="vacio">Cargá tu primera compra para ver el portafolio.</p>}
       <ul className="filas">
         {todas.map((p) => (
@@ -122,10 +132,10 @@ export function Inversiones({ uid }: { uid: string }) {
         ))}
       </ul>
 
-      <h2 className="corte separado">OPERACIONES</h2>
+      <h2 className="corte separado">Operaciones</h2>
       <div className="tabla tabla-operaciones">
         <div className="tabla-cabecera" aria-hidden="true">
-          <span>FECHA</span><span>ACTIVO</span><span>CANT. × VALOR</span><span className="derecha">TOTAL</span>
+          <span>Fecha</span><span>Activo</span><span>Cant. × valor</span><span className="derecha">Total</span>
         </div>
         {ops.items.map((o) => (
           <button key={o.id} className="tabla-fila" onClick={() => setForm(o)}>
@@ -190,7 +200,7 @@ function FormOperacion({ uid, op, onCerrar }: { uid: string; op?: Operacion; onC
 
   return (
     <section className="formulario angosto">
-      <p className="rotulo">{op ? 'EDITAR OPERACIÓN' : 'NUEVA OPERACIÓN'}</p>
+      <h2 className="panel-titulo">{op ? 'Editar operación' : 'Nueva operación'}</h2>
       <div className="segmentos">
         {(['compra', 'venta'] as const).map((t) => (
           <button key={t} className={tipo === t ? 'activo' : ''} onClick={() => setTipo(t)}>{t === 'compra' ? 'Compra' : 'Venta'}</button>
@@ -223,7 +233,7 @@ function FormOperacion({ uid, op, onCerrar }: { uid: string; op?: Operacion; onC
         <datalist id="plataformas">{PLATAFORMAS.map((x) => <option key={x} value={x} />)}</datalist>
       </label>
       <div className="total-operacion">
-        <span className="rotulo">MONTO TOTAL DE {tipo === 'compra' ? 'COMPRA' : 'VENTA'}</span>
+        <span className="rotulo">Monto total de {tipo === 'compra' ? 'compra' : 'venta'}</span>
         {manual ? (
           <input inputMode="decimal" value={totalManual} onChange={(e) => setTotalManual(e.target.value)} />
         ) : (

@@ -148,7 +148,7 @@ export function Carga({ uid, movimiento, preset, onCerrar }: Props) {
 
           {tipo === 'transferencia' ? (
             <>
-              <p className="rotulo">HACIA</p>
+              <p className="rotulo">Hacia</p>
               <div className="chips" aria-label="Cuenta destino">
                 {cuentasActivas.filter((c) => c.id !== cuentaId).map((c) => (
                   <button key={c.id} className={c.id === destinoId ? 'chip activo' : 'chip'} onClick={() => setDestinoId(c.id)}>

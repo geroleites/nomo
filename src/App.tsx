@@ -79,17 +79,24 @@ function ConPerfil({ user }: { user: User }) {
 }
 
 const SECCIONES = [
-  { id: 'inicio', nombre: 'Inicio' },
-  { id: 'movimientos', nombre: 'Movimientos' },
-  { id: 'cuentas', nombre: 'Cuentas' },
-  { id: 'inversiones', nombre: 'Inversiones' },
-  { id: 'metricas', nombre: 'Métricas' },
-  { id: 'perfil', nombre: 'Perfil' },
-  { id: 'ajustes', nombre: 'Ajustes' },
+  { id: 'inicio', nombre: 'Inicio', icono: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+  { id: 'movimientos', nombre: 'Movimientos', icono: 'M4 7h16M4 12h16M4 17h10' },
+  { id: 'cuentas', nombre: 'Cuentas', icono: 'M3 6h18v12H3zM3 10h18M7 15h4' },
+  { id: 'inversiones', nombre: 'Inversiones', icono: 'M4 18l5-6 4 3 7-9M15 6h5v5' },
+  { id: 'metricas', nombre: 'Métricas', icono: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z' },
+  { id: 'perfil', nombre: 'Perfil', icono: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6' },
+  { id: 'ajustes', nombre: 'Ajustes', icono: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1' },
 ] as const;
+
+function Icono({ d }: { d: string }) {
+  return (
+    <svg className="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  );
+}
 type Seccion = (typeof SECCIONES)[number]['id'];
 
-function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
+export function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
   const [seccion, setSeccion] = useState<Seccion>('inicio');
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [edicion, setEdicion] = useState<Edicion>(presetInicial ? { modo: 'nuevo', preset: presetInicial } : null);
@@ -103,17 +110,17 @@ function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
         <button className="hamburguesa" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
           <span /><span /><span />
         </button>
-        <span className="cabecera-titulo">{nombreSeccion.toUpperCase()}</span>
+        <span className="cabecera-titulo">{nombreSeccion}</span>
         <span className="marca-chica">nomo<span>.</span></span>
       </header>
 
       <nav className={menuAbierto ? 'menu abierto' : 'menu'} aria-label="Secciones">
         <p className="marca menu-marca">nomo<span>.</span></p>
         <ol>
-          {SECCIONES.map((s, i) => (
+          {SECCIONES.map((s) => (
             <li key={s.id}>
-              <button className={seccion === s.id ? 'activa' : ''} onClick={() => ir(s.id)}>
-                <span className="numero">{String(i + 1).padStart(2, '0')}</span>{s.nombre}
+              <button className={seccion === s.id ? 'activa' : ''} onClick={() => ir(s.id)} aria-current={seccion === s.id ? 'page' : undefined}>
+                <Icono d={s.icono} />{s.nombre}
               </button>
             </li>
           ))}
@@ -130,7 +137,7 @@ function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
           <>
             {!perfilCompleto(perfil) && (
               <button className="senal ancho-total" onClick={() => ir('perfil')}>
-                <strong>Completá tu perfil</strong> con cédula y celular
+                <span><strong>Completá tu perfil</strong> con cédula y celular</span>
               </button>
             )}
             <Hoy uid={uid} onAbrir={abrirMovimiento} />
@@ -144,7 +151,9 @@ function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
         {seccion === 'ajustes' && <Mas uid={uid} perfil={perfil} />}
       </main>
 
-      <button className="cargar-flotante" aria-label="Cargar movimiento" onClick={() => setEdicion({ modo: 'nuevo' })}>+</button>
+      <button className="cargar-flotante" aria-label="Cargar movimiento" onClick={() => setEdicion({ modo: 'nuevo' })}>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
 
       {edicion && (
         <Carga

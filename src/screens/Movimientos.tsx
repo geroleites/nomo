@@ -4,6 +4,7 @@ import { ruta, useCatalogo, useColeccion, type Movimiento, type TipoMovimiento }
 import { conMoneda, formatear, type Moneda } from '../lib/dinero';
 import { nombreMes } from '../lib/fechas';
 import { entregarArchivo, libroExcel } from '../lib/exportar';
+import { Torta } from '../components/Graficos';
 
 const aInput = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fechaCorta = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -49,6 +50,9 @@ export function Movimientos({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimi
   const conCredito = gastos.filter((m) => m.pagaEn).reduce((s, m) => s + m.monto, 0);
   const porCat = new Map<string, number>();
   for (const m of gastos) porCat.set(m.categoria, (porCat.get(m.categoria) ?? 0) + m.monto);
+  const medios = new Map<string, number>();
+  for (const m of gastos) medios.set(m.cuentaId, (medios.get(m.cuentaId) ?? 0) + m.monto);
+  const porMedio = [...medios.entries()].map(([k, v]) => ({ clave: k, etiqueta: cuenta(k)?.nombre ?? 'Cuenta borrada', valor: v }));
   const mayor = [...porCat.entries()].sort((a, b) => b[1] - a[1])[0];
   const mayorGasto = gastos.reduce<Movimiento | null>((a, m) => (!a || m.monto > a.monto ? m : a), null);
 
@@ -73,23 +77,35 @@ export function Movimientos({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimi
     <section>
       <div className="navegador-mes">
         {!personalizado && <button className="enlace" onClick={() => setDesfase(desfase - 1)} aria-label="Mes anterior">‹</button>}
-        <p className="rotulo">{titulo.toUpperCase()}</p>
+        <p className="rotulo">{titulo[0].toUpperCase() + titulo.slice(1)}</p>
         {!personalizado && <button className="enlace" onClick={() => setDesfase(desfase + 1)} disabled={desfase >= 0} aria-label="Mes siguiente">›</button>}
       </div>
 
       <div className="tarjetas-resumen">
-        <div><span className="rotulo">GASTOS</span><strong>{conMoneda(totalGastos, moneda)}</strong></div>
-        <div><span className="rotulo">INGRESOS</span><strong>{conMoneda(totalIngresos, moneda)}</strong></div>
-        <div><span className="rotulo">NETO</span><strong className={totalIngresos - totalGastos < 0 ? 'negativo' : ''}>{conMoneda(totalIngresos - totalGastos, moneda)}</strong></div>
-        <div><span className="rotulo">TRANSACCIONES</span><strong>{deMoneda.length}</strong></div>
-        <div><span className="rotulo">GASTO PROMEDIO</span><strong>{conMoneda(gastos.length ? Math.round(totalGastos / gastos.length) : 0, moneda)}</strong></div>
-        <div><span className="rotulo">CON CRÉDITO</span><strong>{conMoneda(conCredito, moneda)}</strong></div>
-        <div><span className="rotulo">CATEGORÍA PRINCIPAL</span><strong className="texto-tarjeta">{mayor ? `${cat(mayor[0])?.nombre ?? mayor[0]}` : '—'}</strong></div>
-        <div><span className="rotulo">MAYOR GASTO</span><strong className="texto-tarjeta">{mayorGasto ? `${mayorGasto.comercio || cat(mayorGasto.categoria)?.nombre} · ${formatear(mayorGasto.monto)}` : '—'}</strong></div>
+        <div><span className="rotulo">Gastos</span><strong>{conMoneda(totalGastos, moneda)}</strong></div>
+        <div><span className="rotulo">Ingresos</span><strong>{conMoneda(totalIngresos, moneda)}</strong></div>
+        <div><span className="rotulo">Neto</span><strong className={totalIngresos - totalGastos < 0 ? 'negativo' : ''}>{conMoneda(totalIngresos - totalGastos, moneda)}</strong></div>
+        <div><span className="rotulo">Transacciones</span><strong>{deMoneda.length}</strong></div>
+        <div><span className="rotulo">Gasto promedio</span><strong>{conMoneda(gastos.length ? Math.round(totalGastos / gastos.length) : 0, moneda)}</strong></div>
+        <div><span className="rotulo">Con tarjeta de crédito</span><strong>{conMoneda(conCredito, moneda)}</strong></div>
+        <div><span className="rotulo">Categoría principal</span><strong className="texto-tarjeta">{mayor ? `${cat(mayor[0])?.nombre ?? mayor[0]}` : '—'}</strong></div>
+        <div><span className="rotulo">Mayor gasto</span><strong className="texto-tarjeta">{mayorGasto ? `${mayorGasto.comercio || cat(mayorGasto.categoria)?.nombre} · ${formatear(mayorGasto.monto)}` : '—'}</strong></div>
+      </div>
+
+      <div className="grilla-paneles">
+        <div className="panel">
+          <h2 className="panel-titulo">Gastos por categoría <small>{moneda}</small></h2>
+          <Torta filas={[...porCat.entries()].map(([k, v]) => ({ clave: k, etiqueta: cat(k)?.nombre ?? k, valor: v }))}
+            moneda={moneda} rotulo="Gastos" vacio="Sin gastos en este período." />
+        </div>
+        <div className="panel">
+          <h2 className="panel-titulo">Gastos por medio de pago <small>{moneda}</small></h2>
+          <Torta filas={porMedio} moneda={moneda} rotulo="Gastos" vacio="Sin gastos en este período." />
+        </div>
       </div>
 
       <details className="filtros" open={!!hayFiltros || personalizado}>
-        <summary className="corte">FILTROS{hayFiltros ? ' · ACTIVOS' : ''}</summary>
+        <summary className="corte">Filtros y moneda{hayFiltros ? ' · activos' : ''}</summary>
         <div className="segmentos chico">
           {(['UYU', 'USD'] as const).map((m) => (
             <button key={m} className={moneda === m ? 'activo' : ''} onClick={() => setMoneda(m)}>{m}</button>
@@ -141,7 +157,7 @@ export function Movimientos({ uid, onAbrir }: { uid: string; onAbrir: (m: Movimi
 
       <div className="tabla">
         <div className="tabla-cabecera" aria-hidden="true">
-          <span>FECHA</span><span>CONCEPTO</span><span>MEDIO DE PAGO</span><span className="derecha">MONTO</span>
+          <span>Fecha</span><span>Concepto</span><span>Medio de pago</span><span className="derecha">Monto</span>
         </div>
         {filtrados.map((m) => {
           const signo = m.tipo === 'ingreso' ? '+' : m.tipo === 'gasto' ? '−' : '';

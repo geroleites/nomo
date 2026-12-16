@@ -7,6 +7,7 @@ import { claveMes, mesDeClave, sumarMeses } from '../lib/fechas';
 import { leerMonto } from '../lib/preset';
 import { recalcularSaldo } from '../lib/saldos';
 import { mesDePago } from '../lib/tarjetas';
+import { Torta } from '../components/Graficos';
 
 const BANCOS = ['Itaú', 'Santander', 'BROU', 'Scotiabank', 'BBVA', 'HSBC', 'Heritage', 'Bandes', 'Mercado Pago', 'Prex', 'Midinero', 'OCA', 'Gletir', 'Efectivo'];
 
@@ -42,14 +43,32 @@ export function Cuentas({ uid }: { uid: string }) {
 
   return (
     <section>
-      <p className="rotulo">CUENTAS</p>
-      <div className="tarjetas-resumen">
-        <div><span className="rotulo">DISPONIBLE UYU</span><strong>{conMoneda(total('UYU'), 'UYU')}</strong></div>
-        <div><span className="rotulo">DISPONIBLE USD</span><strong>{conMoneda(total('USD'), 'USD')}</strong></div>
-        <div><span className="rotulo">DEUDA TARJETAS UYU</span><strong>{conMoneda(-deuda('UYU'), 'UYU')}</strong></div>
-        <div><span className="rotulo">DEUDA TARJETAS USD</span><strong>{conMoneda(-deuda('USD'), 'USD')}</strong></div>
+      <div className="destacada">
+        <p className="rotulo">Disponible en pesos</p>
+        <p className="cifra">{conMoneda(total('UYU'), 'UYU')}</p>
+        <div className="destacada-pie">
+          <span>Dólares <strong>{conMoneda(total('USD'), 'USD')}</strong></span>
+          <span>Cuentas activas <strong>{activas.length}</strong></span>
+        </div>
       </div>
+      <div className="tarjetas-resumen">
+        <div><span className="rotulo">Disponible UYU</span><strong>{conMoneda(total('UYU'), 'UYU')}</strong></div>
+        <div><span className="rotulo">Disponible USD</span><strong>{conMoneda(total('USD'), 'USD')}</strong></div>
+        <div><span className="rotulo">Deuda tarjetas UYU</span><strong>{conMoneda(-deuda('UYU') || 0, 'UYU')}</strong></div>
+        <div><span className="rotulo">Deuda tarjetas USD</span><strong>{conMoneda(-deuda('USD') || 0, 'USD')}</strong></div>
+      </div>
+      {(['UYU', 'USD'] as const).map((m) => {
+        const filas = activas.filter((c) => c.moneda === m && c.tipo !== 'credito' && (c.saldo ?? 0) > 0)
+          .map((c) => ({ clave: c.id, etiqueta: c.nombre, valor: c.saldo ?? 0 }));
+        return filas.length > 0 && (
+          <div className="panel" key={m}>
+            <h2 className="panel-titulo">Dónde está tu plata <small>{m}</small></h2>
+            <Torta filas={filas} moneda={m} rotulo="Disponible" />
+          </div>
+        );
+      })}
 
+      <h2 className="corte separado">Tus cuentas</h2>
       {cuentas.length === 0 && (
         <p className="vacio">Creá tus cuentas: Itaú, Santander, Mercado Pago, Prex, Gletir y tus tarjetas.</p>
       )}
@@ -157,7 +176,7 @@ function FormCuenta({ uid, cuenta, orden, onCerrar }: { uid: string; cuenta?: Cu
 
   return (
     <section className="formulario angosto">
-      <p className="rotulo">{cuenta ? 'EDITAR CUENTA' : 'NUEVA CUENTA'}</p>
+      <h2 className="panel-titulo">{cuenta ? 'Editar cuenta' : 'Nueva cuenta'}</h2>
       <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Itaú caja de ahorro pesos" /></label>
       <label>Banco o institución
         <input list="bancos" value={institucion} onChange={(e) => setInstitucion(e.target.value)} placeholder="Ej.: Itaú" />

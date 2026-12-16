@@ -4,7 +4,7 @@ import { ruta, useCatalogo, useColeccion, type Movimiento } from '../lib/datos';
 import { conMoneda, type Moneda } from '../lib/dinero';
 import { claveMes, nombreMes } from '../lib/fechas';
 import { posiciones, type Operacion, type PrecioActual } from '../lib/inversiones';
-import { Barras, Columnas, type Periodo } from '../components/Graficos';
+import { Barras, Columnas, Torta, type Periodo } from '../components/Graficos';
 
 const pct = (n: number) => `${Math.round(n)}%`;
 
@@ -62,44 +62,57 @@ export function Metricas({ uid }: { uid: string }) {
 
   return (
     <section>
-      <div className="fila-titulo">
-        <p className="rotulo">ÚLTIMOS 12 MESES</p>
-        <div className="segmentos chico">
-          {(['UYU', 'USD'] as const).map((m) => (
-            <button key={m} className={moneda === m ? 'activo' : ''} onClick={() => setMoneda(m)}>{m}</button>
-          ))}
+      <div className="destacada">
+        <div className="fila-titulo">
+          <p className="rotulo">Patrimonio neto</p>
+          <div className="segmentos chico">
+            {(['UYU', 'USD'] as const).map((m) => (
+              <button key={m} className={moneda === m ? 'activo' : ''} onClick={() => setMoneda(m)}>{m}</button>
+            ))}
+          </div>
+        </div>
+        <p className="cifra">{conMoneda(liquido + deuda + portafolio, moneda)}</p>
+        <div className="destacada-pie">
+          <span>Cuentas <strong>{conMoneda(liquido, moneda)}</strong></span>
+          <span>Tarjetas <strong>{conMoneda(deuda, moneda)}</strong></span>
+          <span>Inversiones <strong>{conMoneda(portafolio, moneda)}</strong></span>
         </div>
       </div>
 
-      <p className="rotulo">PATRIMONIO NETO</p>
-      <p className="cifra">{conMoneda(liquido + deuda + portafolio, moneda)}</p>
-      <p className="comparacion">Cuentas {conMoneda(liquido, moneda)} · Tarjetas {conMoneda(deuda, moneda)} · Inversiones {conMoneda(portafolio, moneda)}</p>
-
       <div className="tarjetas-resumen">
-        <div><span className="rotulo">GASTADO ESTE MES</span><strong>{conMoneda(actual.gastos, moneda)}</strong></div>
-        <div><span className="rotulo">PROYECCIÓN DEL MES</span><strong>{conMoneda(proyeccion, moneda)}</strong></div>
-        <div><span className="rotulo">GASTO POR DÍA</span><strong>{conMoneda(porDia, moneda)}</strong></div>
-        <div><span className="rotulo">VS. MES ANTERIOR</span><strong className={variacion !== null && variacion > 0 ? 'negativo' : 'positivo'}>{variacion === null ? '—' : `${variacion > 0 ? '+' : ''}${pct(variacion)}`}</strong></div>
-        <div><span className="rotulo">PROMEDIO MENSUAL</span><strong>{conMoneda(promedioMensual, moneda)}</strong></div>
-        <div><span className="rotulo">AHORRO ESTE MES</span><strong>{ahorroMes === null ? '—' : pct(ahorroMes)}</strong></div>
-        <div><span className="rotulo">AHORRO 12 MESES</span><strong>{ahorro12 === null ? '—' : pct(ahorro12)}</strong></div>
-        <div><span className="rotulo">MOVIMIENTOS 12 MESES</span><strong>{de.length}</strong></div>
+        <div><span className="rotulo">Gastado este mes</span><strong>{conMoneda(actual.gastos, moneda)}</strong></div>
+        <div><span className="rotulo">Proyección del mes</span><strong>{conMoneda(proyeccion, moneda)}</strong></div>
+        <div><span className="rotulo">Gasto por día</span><strong>{conMoneda(porDia, moneda)}</strong></div>
+        <div><span className="rotulo">Vs. mes anterior</span><strong className={variacion !== null && variacion > 0 ? 'negativo' : 'positivo'}>{variacion === null ? '—' : `${variacion > 0 ? '+' : ''}${pct(variacion)}`}</strong></div>
+        <div><span className="rotulo">Promedio mensual</span><strong>{conMoneda(promedioMensual, moneda)}</strong></div>
+        <div><span className="rotulo">Ahorro este mes</span><strong>{ahorroMes === null ? '—' : pct(ahorroMes)}</strong></div>
+        <div><span className="rotulo">Ahorro 12 meses</span><strong>{ahorro12 === null ? '—' : pct(ahorro12)}</strong></div>
+        <div><span className="rotulo">Movimientos 12 meses</span><strong>{de.length}</strong></div>
       </div>
 
-      <h2 className="corte separado">INGRESOS Y GASTOS POR MES</h2>
-      <Columnas periodos={periodos} />
+      <div className="panel">
+        <h2 className="panel-titulo">Ingresos y gastos <small>últimos 12 meses</small></h2>
+        <Columnas periodos={periodos} />
+      </div>
 
-      <h2 className="corte separado">GASTOS POR CATEGORÍA · {hoy.getFullYear()}</h2>
-      <Barras filas={porCategoria} vacio="Sin gastos este año." />
-
-      <h2 className="corte separado">FIJOS Y VARIABLES · {hoy.getFullYear()}</h2>
-      <Barras filas={porGrupo} vacio="Sin gastos este año." />
-
-      <h2 className="corte separado">DÓNDE MÁS GASTÁS · {hoy.getFullYear()}</h2>
-      <Barras filas={porComercio} vacio="Sin gastos este año." />
-
-      <h2 className="corte separado">POR MEDIO DE PAGO · {hoy.getFullYear()}</h2>
-      <Barras filas={porMedio} vacio="Sin gastos este año." />
+      <div className="grilla-paneles">
+        <div className="panel">
+          <h2 className="panel-titulo">Gastos por categoría <small>{hoy.getFullYear()}</small></h2>
+          <Torta filas={porCategoria} moneda={moneda} rotulo="Gastado" maximo={7} vacio="Sin gastos este año." />
+        </div>
+        <div className="panel">
+          <h2 className="panel-titulo">Fijos y variables <small>{hoy.getFullYear()}</small></h2>
+          <Torta filas={porGrupo} moneda={moneda} rotulo="Gastado" vacio="Sin gastos este año." />
+        </div>
+        <div className="panel">
+          <h2 className="panel-titulo">Por medio de pago <small>{hoy.getFullYear()}</small></h2>
+          <Torta filas={porMedio} moneda={moneda} rotulo="Gastado" vacio="Sin gastos este año." />
+        </div>
+        <div className="panel">
+          <h2 className="panel-titulo">Dónde más gastás <small>{hoy.getFullYear()}</small></h2>
+          <Barras filas={porComercio} vacio="Sin gastos este año." />
+        </div>
+      </div>
     </section>
   );
 }
