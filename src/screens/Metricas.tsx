@@ -34,12 +34,7 @@ export function Metricas({ uid }: { uid: string }) {
   const actual = periodos.at(-1)!;
   const anterior = periodos.at(-2)!;
   const promedioMensual = conDatos.length ? Math.round(conDatos.reduce((s, p) => s + p.gastos, 0) / conDatos.length) : 0;
-  const diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
   const porDia = Math.round(actual.gastos / hoy.getDate());
-  const proyeccion = porDia * diasMes;
-  const ahorroMes = actual.ingresos ? ((actual.ingresos - actual.gastos) / actual.ingresos) * 100 : null;
-  const totIngresos = conDatos.reduce((s, p) => s + p.ingresos, 0);
-  const ahorro12 = totIngresos ? ((totIngresos - conDatos.reduce((s, p) => s + p.gastos, 0)) / totIngresos) * 100 : null;
   const variacion = anterior.gastos ? ((actual.gastos - anterior.gastos) / anterior.gastos) * 100 : null;
 
   // Patrimonio: cuentas (incluye el efectivo de las de inversión), menos tarjetas, más instrumentos
@@ -58,7 +53,6 @@ export function Metricas({ uid }: { uid: string }) {
   const porCategoria = agrupar((m) => m.categoria).map(([k, v]) => ({ clave: k, codigo: k, etiqueta: categoria(k)?.nombre ?? k, valor: v }));
   const porComercio = agrupar((m) => m.comercio.trim() || '(sin detalle)').slice(0, 10).map(([k, v]) => ({ clave: k, etiqueta: k, valor: v }));
   const porMedio = agrupar((m) => m.cuentaId).map(([k, v]) => ({ clave: k, etiqueta: cuenta(k)?.nombre ?? 'Cuenta borrada', valor: v }));
-  const porGrupo = agrupar((m) => categoria(m.categoria)?.grupo ?? 'Variable').map(([k, v]) => ({ clave: k, etiqueta: k === 'Fijo' ? 'Gastos fijos' : k === 'Variable' ? 'Gastos variables' : k, valor: v }));
 
   return (
     <section>
@@ -81,12 +75,9 @@ export function Metricas({ uid }: { uid: string }) {
 
       <div className="tarjetas-resumen">
         <div><span className="rotulo">Gastado este mes</span><strong>{conMoneda(actual.gastos, moneda)}</strong></div>
-        <div><span className="rotulo">Proyección del mes</span><strong>{conMoneda(proyeccion, moneda)}</strong></div>
         <div><span className="rotulo">Gasto por día</span><strong>{conMoneda(porDia, moneda)}</strong></div>
         <div><span className="rotulo">Vs. mes anterior</span><strong className={variacion !== null && variacion > 0 ? 'negativo' : 'positivo'}>{variacion === null ? '—' : `${variacion > 0 ? '+' : ''}${pct(variacion)}`}</strong></div>
         <div><span className="rotulo">Promedio mensual</span><strong>{conMoneda(promedioMensual, moneda)}</strong></div>
-        <div><span className="rotulo">Ahorro este mes</span><strong>{ahorroMes === null ? '—' : pct(ahorroMes)}</strong></div>
-        <div><span className="rotulo">Ahorro 12 meses</span><strong>{ahorro12 === null ? '—' : pct(ahorro12)}</strong></div>
         <div><span className="rotulo">Movimientos 12 meses</span><strong>{de.length}</strong></div>
       </div>
 
@@ -99,10 +90,6 @@ export function Metricas({ uid }: { uid: string }) {
         <div className="panel">
           <h2 className="panel-titulo">Gastos por categoría <small>{hoy.getFullYear()}</small></h2>
           <Torta filas={porCategoria} moneda={moneda} rotulo="Gastado" maximo={7} vacio="Sin gastos este año." />
-        </div>
-        <div className="panel">
-          <h2 className="panel-titulo">Fijos y variables <small>{hoy.getFullYear()}</small></h2>
-          <Torta filas={porGrupo} moneda={moneda} rotulo="Gastado" vacio="Sin gastos este año." />
         </div>
         <div className="panel">
           <h2 className="panel-titulo">Por medio de pago <small>{hoy.getFullYear()}</small></h2>
