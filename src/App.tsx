@@ -5,7 +5,7 @@ import { auth, db } from './firebase';
 import { ruta, useDoc, type Movimiento, type Usuario } from './lib/datos';
 import { CATEGORIAS_INICIALES } from './lib/categorias';
 import { leerPresetDeUrl, type Preset } from './lib/preset';
-import { Entrar, ErrorPerfil, REGISTRO, SinInvitacion, Verificar } from './screens/Entrar';
+import { Entrar, ErrorPerfil, REGISTRO, Verificar } from './screens/Entrar';
 import { Hoy } from './screens/Hoy';
 import { Movimientos } from './screens/Movimientos';
 import { Inversiones } from './screens/Inversiones';
@@ -21,8 +21,8 @@ const presetInicial = leerPresetDeUrl();
 
 async function crearPerfil(user: User): Promise<void> {
   const email = (user.email ?? '').toLowerCase();
-  const invitacion = await getDoc(doc(db, 'invitaciones', email));
-  if (!invitacion.exists()) throw new Error('sin-invitacion');
+  // Registro abierto: la invitación ya no es obligatoria, solo marca quién es administrador.
+  const invitacion = await getDoc(doc(db, 'invitaciones', email)).catch(() => null);
   const registro = JSON.parse(localStorage.getItem(REGISTRO) ?? '{}');
   const batch = writeBatch(db);
   batch.set(doc(db, ruta(user.uid)), {
@@ -30,8 +30,9 @@ async function crearPerfil(user: User): Promise<void> {
     apellido: registro.apellido ?? '',
     cedula: registro.cedula ?? '',
     celular: registro.celular ?? '',
+    fechaNacimiento: registro.fechaNacimiento ?? '',
     email,
-    admin: invitacion.data().admin === true,
+    admin: invitacion?.exists() ? invitacion.data().admin === true : false,
     monedaPrincipal: 'UYU',
     creado: serverTimestamp(),
   });
@@ -72,7 +73,6 @@ function ConPerfil({ user }: { user: User }) {
     if (perfil && actual && perfil.email !== actual) updateDoc(doc(db, ruta(user.uid)), { email: actual }).catch(() => {});
   }, [perfil, user]);
 
-  if (error === 'sin-invitacion') return <SinInvitacion email={user.email ?? ''} />;
   if (error) return <ErrorPerfil mensaje={error} onReintentar={() => setError(null)} />;
   if (!perfil) return <div className="cargando">nomo</div>;
   return <Principal uid={user.uid} perfil={perfil} />;
@@ -137,7 +137,7 @@ export function Principal({ uid, perfil }: { uid: string; perfil: Usuario }) {
           <>
             {!perfilCompleto(perfil) && (
               <button className="senal ancho-total" onClick={() => ir('perfil')}>
-                <span><strong>Completá tu perfil</strong> con cédula y celular</span>
+                <span><strong>Completá tu perfil</strong> con cédula, fecha de nacimiento y teléfono</span>
               </button>
             )}
             <Hoy uid={uid} onAbrir={abrirMovimiento} />

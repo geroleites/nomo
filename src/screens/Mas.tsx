@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword } from 'firebase/auth';
-import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { ruta, useCatalogo, useColeccion, type Categoria, type Usuario } from '../lib/datos';
+import { ruta, useCatalogo, type Categoria, type Usuario } from '../lib/datos';
 import type { Grupo } from '../lib/categorias';
 
 const ORIGEN = window.location.origin;
@@ -14,7 +14,6 @@ export function Mas({ uid, perfil }: { uid: string; perfil: Usuario }) {
       <Atajos uid={uid} />
       <CambiarClave email={perfil.email} />
       <Categorias uid={uid} />
-      {perfil.admin && <Invitaciones />}
       <button className="secundario ancho" onClick={() => signOut(auth)}>Cerrar sesión</button>
     </section>
   );
@@ -180,42 +179,5 @@ function FormCategoria({ uid, categoria, usados, orden, onCerrar }: {
         <button className="primario">Guardar</button>
       </div>
     </form>
-  );
-}
-
-interface Invitacion { id: string; admin: boolean }
-
-function Invitaciones() {
-  const lista = useColeccion<Invitacion>('invitaciones');
-  const [email, setEmail] = useState('');
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  async function invitar() {
-    const limpio = email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(limpio)) return setAviso('Ese email no parece válido.');
-    await setDoc(doc(db, 'invitaciones', limpio), { admin: false, invitadoPor: auth.currentUser?.email ?? '', creado: serverTimestamp() });
-    setEmail('');
-    setAviso(`Listo. ${limpio} ya puede crear su cuenta en ${ORIGEN.replace('https://', '')}.`);
-  }
-
-  return (
-    <div className="bloque">
-      <h2 className="corte">Invitar personas</h2>
-      <p className="nota-chica">Cada persona ve solo sus propias cuentas y movimientos.</p>
-      <div className="en-linea">
-        <input type="email" placeholder="email@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="primario" onClick={invitar}>Invitar</button>
-      </div>
-      {aviso && <p className="nota-chica">{aviso}</p>}
-      <ul className="filas">
-        {lista.items.map((i) => (
-          <li key={i.id} className="fila estatica">
-            <span className="detalle"><span className="comercio">{i.id}</span>
-              <span className="cuenta">{i.admin ? 'administrador' : 'invitado'}</span></span>
-            {!i.admin && <button className="enlace" onClick={() => deleteDoc(doc(db, 'invitaciones', i.id))}>Quitar</button>}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

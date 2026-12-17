@@ -22,7 +22,8 @@ export interface Usuario {
   nombre: string;
   apellido?: string;
   cedula?: string;
-  celular?: string;
+  celular?: string; // con código de país: "+598 99123456"
+  fechaNacimiento?: string; // 'YYYY-MM-DD'
   email: string;
   admin: boolean;
   monedaPrincipal: Moneda;

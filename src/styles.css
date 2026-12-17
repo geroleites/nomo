@@ -401,3 +401,84 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .cuadro-fila > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .cuadro-cabecera { border-top: 0; font-size: 12px; font-weight: 600; color: var(--texto-2); }
 .cuadro-total { font-weight: 700; border-top: 1.5px solid var(--borde); }
+
+/* ---------- campos compuestos ---------- */
+.ayuda { font-size: 12px; font-weight: 400; color: var(--texto-2); }
+.campo-telefono { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 8px; }
+@media (max-width: 359px) { .campo-telefono { grid-template-columns: minmax(0, 1fr); } }
+.campo-clave { position: relative; display: block; }
+.campo-clave input { padding-right: 76px; }
+.ver-clave { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--celeste); }
+.primario.chico, .secundario.chico { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
+
+/* ---------- sitio institucional ---------- */
+.sitio { min-height: 100dvh; }
+.sitio-cabecera {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 16px;
+  padding: calc(env(safe-area-inset-top) + 10px) max(16px, calc((100vw - 1120px) / 2)) 10px;
+  background: rgba(255, 255, 255, .92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--borde);
+}
+.sitio-cabecera .marca-chica { display: inline; text-decoration: none; font-size: 26px; }
+.sitio-nav { display: none; gap: 24px; margin-left: 24px; }
+.sitio-nav a { color: var(--texto-2); font-weight: 500; text-decoration: none; }
+.sitio-nav a:hover { color: var(--celeste); }
+.sitio-botones { display: flex; gap: 8px; margin-left: auto; }
+@media (min-width: 820px) { .sitio-nav { display: flex; } }
+@media (max-width: 380px) { .sitio-botones .secundario { display: none; } }
+
+.heroe {
+  display: grid; gap: 32px; align-items: center;
+  max-width: 1120px; margin: 0 auto; padding: 40px 16px 24px;
+}
+@media (min-width: 900px) { .heroe { grid-template-columns: 1.1fr 0.9fr; padding: 72px 16px 48px; gap: 56px; } }
+.etiqueta { display: inline-block; margin: 0 0 14px; padding: 6px 12px; border-radius: 20px; background: #fff3cc; color: #6b4b00; font-size: 13px; font-weight: 600; }
+.heroe h1 { margin: 0; font-size: clamp(36px, 7vw, 60px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; }
+.heroe .bajada { margin: 16px 0 24px; font-size: 18px; max-width: 540px; }
+.heroe-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.heroe-botones > button { flex: 1 1 180px; max-width: 260px; }
+
+.vista-ejemplo { position: relative; max-width: 400px; width: 100%; justify-self: center; padding: 16px; border-radius: 32px; background: var(--fondo); border: 1px solid var(--borde); box-shadow: 0 20px 50px rgba(10, 42, 102, .14); }
+.vista-ejemplo .destacada { margin-top: 0; }
+.vista-ejemplo .panel { margin-bottom: 0; }
+.vista-ejemplo .torta li .valor { display: none; }
+.vista-ejemplo-nota { position: absolute; top: -12px; right: 18px; padding: 4px 10px; border-radius: 10px; background: var(--marino); color: #fff; font-size: 11px; font-weight: 600; }
+
+.sitio-seccion { max-width: 1120px; margin: 0 auto; padding: 40px 16px; }
+.sitio-seccion h2 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 40px); letter-spacing: -.02em; }
+.sitio-bajada { margin: 0 0 24px; color: var(--texto-2); font-size: 17px; max-width: 640px; }
+.funciones { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.funcion { padding: 20px; border-radius: var(--radio); background: var(--superficie); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+.funcion h3 { margin: 14px 0 6px; font-size: 18px; }
+.funcion p { margin: 0; color: var(--texto-2); }
+.funcion-icono { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; }
+.tono-celeste { background: var(--celeste-suave); color: var(--celeste); }
+.tono-sol { background: #fff3cc; color: #8a6200; }
+.tono-rosa { background: #fde6ec; color: #b0284d; }
+.tono-cielo { background: #e1f4fc; color: #106d96; }
+.tono-verde { background: #dff3ea; color: var(--verde); }
+.tono-marino { background: #e3e8f2; color: var(--marino); }
+.proximamente { margin: 18px 0 0; padding: 14px 16px; border-radius: var(--radio-chico); background: #fff6d9; border: 1px solid #ffe08a; }
+
+.pasos { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.pasos li { padding: 22px; border-radius: var(--radio); background: var(--superficie); border: 1px solid var(--borde); }
+.pasos h3 { margin: 12px 0 6px; font-size: 18px; }
+.pasos p { margin: 0; color: var(--texto-2); }
+.paso-numero { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sol); font-weight: 700; font-size: 18px; }
+
+.seguridad { display: grid; gap: 20px; align-items: center; }
+@media (min-width: 900px) { .seguridad { grid-template-columns: 1fr 1fr; } }
+.seguridad > div { padding: 28px; border-radius: var(--radio); background: var(--celeste); color: #fff; }
+.seguridad > div .sitio-bajada { color: rgba(255, 255, 255, .92); margin: 0; }
+.seguridad ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.seguridad li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radio-chico); background: var(--superficie); border: 1px solid var(--borde); }
+.seguridad li svg { flex: none; color: var(--verde); }
+
+.acceso { display: flex; justify-content: center; scroll-margin-top: 72px; }
+.acceso-tarjeta { width: 100%; max-width: 520px; padding: 20px; border-radius: 24px; background: var(--superficie); border: 1px solid var(--borde); box-shadow: 0 20px 50px rgba(10, 42, 102, .12); }
+.acceso-tarjeta > .segmentos { margin-bottom: 18px; }
+.acceso-titulo { margin: 0; font-size: 22px; font-weight: 700; }
+.sitio-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; max-width: 1120px; margin: 0 auto; padding: 28px 16px calc(env(safe-area-inset-bottom) + 28px); border-top: 1px solid var(--borde); color: var(--texto-2); font-size: 14px; }
+.sitio-pie .marca-chica { display: inline; }
+.portada > .formulario { gap: 14px; }

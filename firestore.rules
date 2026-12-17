@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Nomo: cada persona solo lee y escribe lo suyo, y solo entra quien fue invitado.
+// Nomo: registro abierto con mail verificado; cada persona solo lee y escribe lo suyo.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -28,10 +28,10 @@ service cloud.firestore {
 
     match /usuarios/{uid} {
       allow get: if conectado() && request.auth.uid == uid;
-      // El perfil solo se crea con invitación, y el rol de administrador sale de la invitación.
+      // Cualquiera con mail verificado crea su perfil; administrador solo si su invitación lo dice.
       allow create: if conectado() && request.auth.uid == uid
-        && exists(invitacion())
-        && request.resource.data.admin == get(invitacion()).data.get('admin', false);
+        && (request.resource.data.admin == false
+          || (exists(invitacion()) && request.resource.data.admin == get(invitacion()).data.get('admin', false)));
       allow update: if conectado() && request.auth.uid == uid
         && request.resource.data.admin == resource.data.admin;
 
